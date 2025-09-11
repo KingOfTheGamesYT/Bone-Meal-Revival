@@ -1,0 +1,42 @@
+modLoader="javafml"
+
+loaderVersion="[36,)"
+
+license="All rights reserved"
+
+[[mods]]
+itemIcon="minecraft:bone_meal"
+
+configBackground="minecraft:textures/blocks/dead_bush.png"
+
+modId="bone_meal_revival"
+
+version="1.0.0"
+
+displayName="Bone Meal Revival"
+
+displayURL="https://www.curseforge.com/minecraft/mc-mods/bone-meal-revival"
+
+logoFile="logo.png"
+
+credits="All credit goes to DevMaster1015 aka RedRoseWarrior1"
+
+authors=["RedRoseWarrior1 aka DevMaster1015"]
+
+description='''Makes Bone Meal able to Bone Meal Dirt, Dead Bushes, Dead Coral, Netherack and Sand and have it turn into a variety of other things'''
+
+# Base Forge
+[[dependencies.bone_meal_revival]]
+    modId="forge"
+    mandatory=true
+    versionRange="[36,)"
+    ordering="NONE"
+    side="BOTH"
+
+# Base Minecraft
+[[dependencies.bone_meal_revival]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="[1.16.5,1.17]"
+    ordering="NONE"
+    side="BOTH"
