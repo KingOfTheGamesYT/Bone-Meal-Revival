@@ -1,8 +1,9 @@
-package com.devmaster.devs_test.util;
+package com.devmaster.bone_meal_revival.util;
 
 import net.minecraft.block.Block;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.ResourceLocation;
+
 import net.minecraftforge.common.Tags.IOptionalNamedTag;
 
 public class ModdedTags {

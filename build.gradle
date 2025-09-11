@@ -59,7 +59,7 @@ minecraft {
             property 'forge.logging.console.level', 'debug'
             args '--mod', 'bone_meal_revival', '--all', '--output', file('src/generated/resources/')
             mods {
-                devs_test {
+                bone_meal_revival {
                     source sourceSets.main
                 }
             }

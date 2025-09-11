@@ -1,30 +1,11 @@
-package com.devmaster.devs_test.misc;
+package com.devmaster.bone_meal_revival.misc;
 
-import com.devmaster.devs_test.client.render.renderers.FrogRenderer;
-import com.devmaster.devs_test.config.BlacklistConfig;
-import com.devmaster.devs_test.entity.FrogEntity;
-import com.devmaster.devs_test.util.RegistryHandler;
-
-import com.devmaster.devs_test.world.gen.BonemealDeadBushHandler;
-import net.minecraft.block.Block;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.RenderTypeLookup;
-import net.minecraft.client.renderer.entity.SpriteRenderer;
-import net.minecraft.entity.ai.attributes.GlobalEntityTypeAttributes;
-import net.minecraft.item.ItemGroup;
-import net.minecraft.item.ItemModelsProperties;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.CompoundNBT;
-import net.minecraft.tags.BlockTags;
-import net.minecraft.tags.ITag;
-import net.minecraft.util.ResourceLocation;
+import com.devmaster.bone_meal_revival.config.BlacklistConfig;
+import com.devmaster.bone_meal_revival.world.gen.BoneMealHandler;
 
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.fml.DeferredWorkQueue;
 import net.minecraftforge.fml.ModLoadingContext;
-import net.minecraftforge.fml.client.registry.RenderingRegistry;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.config.ModConfig;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
@@ -34,102 +15,25 @@ import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
-@Mod("devs_test")
-public class Devs_Test {
+@Mod("bone_meal_revival")
+public class Bone_Meal_Revival {
     public static final Logger LOGGER = LogManager.getLogger("Dev's Test");
-    public static final String MOD_ID = "devs_test";
-    public static final ItemGroup TAB = new LootPlacerTab();
+    public static final String MOD_ID = "bone_meal_revival";
 
-    public static final ITag.INamedTag<Block> MINERS_DREAM_MINEABLE = BlockTags.makeWrapperTag(Devs_Test.MOD_ID+":miners_dream_breakable");
-
-    public Devs_Test() {
+    public Bone_Meal_Revival() {
         FMLJavaModLoadingContext.get().getModEventBus().addListener(this::setup);
         FMLJavaModLoadingContext.get().getModEventBus().addListener(this::doClientStuff);
         final IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
         modEventBus.addListener(this::setup);
-        RegistryHandler.init();
         MinecraftForge.EVENT_BUS.register(this);
-        MinecraftForge.EVENT_BUS.register(new SpawnEggThrowHandler()); // ✅ Registers SpawnEggThrowHandler properly
-        MinecraftForge.EVENT_BUS.register(new BonemealDeadBushHandler()); // ✅ Registers SpawnEggThrowHandler properly
-        ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, BlacklistConfig.COMMON_CONFIG, "devs_test-common.toml");
+        MinecraftForge.EVENT_BUS.register(new BoneMealHandler()); // ✅ Registers BoneMealHandler properly
+        ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, BlacklistConfig.COMMON_CONFIG, "bone_meal_revival_config.toml");
     }
 
     private void setup(final FMLCommonSetupEvent event) {
-        DeferredWorkQueue.runLater(() -> {
-            GlobalEntityTypeAttributes.put(RegistryHandler.FROG.get(), FrogEntity.getAttributes().create());
-        });
-
-        ItemModelsProperties.registerProperty(
-                RegistryHandler.MOB_CAGE.get(),
-                new ResourceLocation("mob_type"),
-                (stack, world, entity) -> {
-                    if (!stack.hasTag()) return 0.0F;
-
-                    CompoundNBT tag = stack.getTag();
-                    String mob = tag.getString("MobID");
-                    String mount = tag.contains("MountID") ? tag.getString("MountID") : "";
-
-                    // Charged Creeper
-                    if (mob.equals("minecraft:creeper") && tag.contains("MobData")) {
-                        CompoundNBT data = tag.getCompound("MobData");
-                        if (data.getBoolean("powered")) return 20.0F;
-                    }
-
-                    // Special combos
-                    if (mob.equals("minecraft:zombie") && mount.equals("minecraft:chicken")) return 10.0F;
-                    if (mob.equals("minecraft:skeleton") && mount.equals("minecraft:spider")) return 11.0F;
-
-                    // Known mob types
-                    switch (mob) {
-                        case "minecraft:zombie":
-                            return 1.0F;
-                        case "minecraft:creeper":
-                            return 2.0F;
-                        case "minecraft:skeleton":
-                            return 3.0F;
-                        case "iceandfire:fire_dragon":
-                            return 4.0F;
-                        case "iceandfire:cyclops":
-                            return 5.0F;
-                        default:
-                            // Mob captured but unsupported → show "unknown"
-                            return 99.0F;
-                    }
-                }
-        );
     }
 
     private void doClientStuff(final FMLClientSetupEvent event) {
-        RenderingRegistry.registerEntityRenderingHandler(RegistryHandler.THROWABLE_SPAWN_EGG.get(),
-                manager -> new SpriteRenderer<>(manager, Minecraft.getInstance().getItemRenderer()));
-        RenderingRegistry.registerEntityRenderingHandler(RegistryHandler.THROWABLE_CAGE.get(),
-                manager -> new SpriteRenderer<>(manager, Minecraft.getInstance().getItemRenderer()));
-        RenderTypeLookup.setRenderLayer(RegistryHandler.APPLE_LEAVES.get(), RenderType.getCutout());
-        RenderTypeLookup.setRenderLayer(RegistryHandler.BUDDING_PIK_TOURMALINE.get(), RenderType.getCutout());
-        RenderTypeLookup.setRenderLayer(RegistryHandler.BUDDING_CATS_EYE.get(), RenderType.getCutout());
-        RenderTypeLookup.setRenderLayer(RegistryHandler.BUDDING_CRYSTAL.get(), RenderType.getCutout());
-        RenderTypeLookup.setRenderLayer(RegistryHandler.CRYSTAL.get(), RenderType.getCutout());
-        RenderTypeLookup.setRenderLayer(RegistryHandler.PINK_TOURMALINE_CLUSTER.get(), RenderType.getCutout());
-        RenderTypeLookup.setRenderLayer(RegistryHandler.CATS_EYE_BLOCK.get(), RenderType.getCutout());
-        RenderTypeLookup.setRenderLayer(RegistryHandler.FIREFLYPLANT.get(), RenderType.getCutout());
-
-        RenderingRegistry.registerEntityRenderingHandler(RegistryHandler.FROG.get(), FrogRenderer::new);
-
     }
 
-    public static final ItemGroup ITEMS = new ItemGroup("main") {
-
-        @Override
-        public ItemStack createIcon() {
-            return new ItemStack(RegistryHandler.MINERS_DREAM.get());
-        }
-    };
-
-    public static final ItemGroup TEST = new ItemGroup("test") {
-
-        @Override
-        public ItemStack createIcon() {
-            return new ItemStack(RegistryHandler.ALUMINUM_INGOT.get());
-        }
-    };
 }

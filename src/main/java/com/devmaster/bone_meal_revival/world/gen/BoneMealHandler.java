@@ -1,7 +1,7 @@
-package com.devmaster.devs_test.world.gen;
+package com.devmaster.bone_meal_revival.world.gen;
 
-import com.devmaster.devs_test.config.BlacklistConfig;
-import com.devmaster.devs_test.util.ModdedTags;
+import com.devmaster.bone_meal_revival.config.BlacklistConfig;
+import com.devmaster.bone_meal_revival.util.ModdedTags;
 
 import net.minecraft.block.*;
 import net.minecraft.item.ItemStack;
@@ -14,7 +14,6 @@ import net.minecraft.world.server.ServerWorld;
 import net.minecraftforge.common.Tags;
 import net.minecraftforge.common.util.Constants;
 import net.minecraftforge.event.entity.player.BonemealEvent;
-import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -23,7 +22,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
-public class BonemealDeadBushHandler {
+public class BoneMealHandler {
     private static final Random RANDOM = new Random();
 
     // ---- Safe helper for optional tags ----
@@ -144,7 +143,6 @@ public class BonemealDeadBushHandler {
                 if (!candidates.isEmpty()) {
                     BlockState chosen = candidates.get(RANDOM.nextInt(candidates.size()));
                     world.setBlockState(pos, chosen, 3);
-                    System.out.println("[BoneMealRevival] Replaced Dead Bush at " + pos + " with: " + chosen.getBlock().getRegistryName());
 
                     if (!event.getPlayer().abilities.isCreativeMode) {
                         stack.shrink(1);
@@ -155,7 +153,16 @@ public class BonemealDeadBushHandler {
         }
 
         // ---- CASE 2: DIRT ----
-        else if ((blockAt == Blocks.DIRT || blockAt == Blocks.COARSE_DIRT) && BlacklistConfig.ENABLE_DIRT.get()) {
+        else if ((blockAt == Tags.Blocks.DIRT)
+                && BlacklistConfig.ENABLE_DIRT.get()
+                || blockAt.getRegistryName().getPath().contains("dirt")
+                || blockAt.getRegistryName().getPath().contains("soil")
+                && !blockAt.getRegistryName().getPath().contains("grass")
+                && !blockAt.getRegistryName().getPath().contains("crop")
+                && !blockAt.getRegistryName().getPath().contains("podzol")
+                && !blockAt.getRegistryName().getPath().contains("mycelium")
+                && !blockAt.getRegistryName().getPath().contains("skeleton")) {
+
             world.playEvent(Constants.WorldEvents.BONEMEAL_PARTICLES, pos, 0);
 
             if (RANDOM.nextFloat() < 0.45F) {

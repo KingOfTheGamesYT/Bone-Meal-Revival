@@ -1,6 +1,7 @@
-package com.devmaster.devs_test.config;
+package com.devmaster.bone_meal_revival.config;
 
 import net.minecraft.util.ResourceLocation;
+
 import net.minecraftforge.common.ForgeConfigSpec;
 import net.minecraftforge.registries.ForgeRegistries;
 
@@ -10,9 +11,6 @@ import java.util.List;
 public class BlacklistConfig {
 
     public static ForgeConfigSpec COMMON_CONFIG;
-
-    // ---- Entity blacklist (existing) ----
-    public static ForgeConfigSpec.ConfigValue<List<? extends String>> ENTITY_BLACKLIST;
 
     // ---- Case toggles ----
     public static ForgeConfigSpec.BooleanValue ENABLE_DEAD_BUSH;
@@ -30,19 +28,6 @@ public class BlacklistConfig {
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
-
-        // ====================
-        // Dungeon spawner section
-        // ====================
-        builder.push("DungeonSpawnerBlacklist");
-
-        ENTITY_BLACKLIST = builder.defineList(
-                "blacklistedEntities",
-                Arrays.asList("minecraft:ender_dragon", "minecraft:wither", "minecraft:elder_guardian"),
-                o -> o instanceof String && isValidEntity((String) o)
-        );
-
-        builder.pop();
 
         // ====================
         // Bone Meal Revival Section
@@ -104,11 +89,6 @@ public class BlacklistConfig {
         builder.pop();
 
         COMMON_CONFIG = builder.build();
-    }
-
-    private static boolean isValidEntity(String id) {
-        ResourceLocation rl = ResourceLocation.tryCreate(id);
-        return rl != null && ForgeRegistries.ENTITIES.containsKey(rl);
     }
 
     private static boolean isValidBlock(String id) {
