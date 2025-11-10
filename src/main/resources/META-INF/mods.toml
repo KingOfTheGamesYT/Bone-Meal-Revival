@@ -1,6 +1,6 @@
 modLoader="javafml"
 
-loaderVersion="[36,)"
+loaderVersion="[47,)"
 
 license="All rights reserved"
 
@@ -11,7 +11,7 @@ configBackground="minecraft:textures/blocks/dead_bush.png"
 
 modId="bone_meal_revival"
 
-version="1.0.0"
+version="1.0.1"
 
 displayName="Bone Meal Revival"
 
@@ -29,7 +29,7 @@ description='''Makes Bone Meal able to Bone Meal Dirt, Dead Bushes, Dead Coral, 
 [[dependencies.bone_meal_revival]]
     modId="forge"
     mandatory=true
-    versionRange="[36,)"
+    versionRange="[47,)"
     ordering="NONE"
     side="BOTH"
 
@@ -37,6 +37,6 @@ description='''Makes Bone Meal able to Bone Meal Dirt, Dead Bushes, Dead Coral, 
 [[dependencies.bone_meal_revival]]
     modId="minecraft"
     mandatory=true
-    versionRange="[1.16.5,1.17]"
+    versionRange="[1.20.1,1.21]"
     ordering="NONE"
     side="BOTH"
