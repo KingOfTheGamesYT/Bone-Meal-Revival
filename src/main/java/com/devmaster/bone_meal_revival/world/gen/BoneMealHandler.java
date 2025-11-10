@@ -156,6 +156,7 @@ public class BoneMealHandler {
                 || ForgeRegistries.BLOCKS.getKey(blockAt).getPath().contains("dirt")
                 || ForgeRegistries.BLOCKS.getKey(blockAt).getPath().contains("soil"))
                 && !ForgeRegistries.BLOCKS.getKey(blockAt).getPath().contains("grass")
+                && !ForgeRegistries.BLOCKS.getKey(blockAt).getPath().contains("glass")
                 && !ForgeRegistries.BLOCKS.getKey(blockAt).getPath().contains("crop")
                 && !ForgeRegistries.BLOCKS.getKey(blockAt).getPath().contains("moss")
                 && !ForgeRegistries.BLOCKS.getKey(blockAt).getPath().contains("podzol")
@@ -294,6 +295,7 @@ public class BoneMealHandler {
                             || name.contains("dirt")
                             || name.contains("soil"))
                             && !name.contains("grass")
+                            && !name.contains("glass")
                             && !name.contains("moss")
                             && !name.contains("crop")
                             && !name.contains("skeleton")) {
