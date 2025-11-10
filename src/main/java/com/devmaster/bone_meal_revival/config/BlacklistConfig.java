@@ -1,7 +1,6 @@
 package com.devmaster.bone_meal_revival.config;
 
-import net.minecraft.util.ResourceLocation;
-
+import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.common.ForgeConfigSpec;
 import net.minecraftforge.registries.ForgeRegistries;
 
@@ -92,7 +91,9 @@ public class BlacklistConfig {
     }
 
     private static boolean isValidBlock(String id) {
-        ResourceLocation rl = ResourceLocation.tryCreate(id);
-        return rl != null && ForgeRegistries.BLOCKS.containsKey(rl);
+        ResourceLocation rl = ResourceLocation.tryParse(id);
+        if (rl == null) return false;
+        return ForgeRegistries.BLOCKS.containsKey(rl);
     }
+
 }

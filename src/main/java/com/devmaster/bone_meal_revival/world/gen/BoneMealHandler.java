@@ -3,16 +3,17 @@ package com.devmaster.bone_meal_revival.world.gen;
 import com.devmaster.bone_meal_revival.config.BlacklistConfig;
 import com.devmaster.bone_meal_revival.util.ModdedTags;
 
-import net.minecraft.block.*;
-import net.minecraft.item.ItemStack;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.tags.ITag;
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.server.ServerWorld;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.state.BlockState;
 
 import net.minecraftforge.common.Tags;
-import net.minecraftforge.common.util.Constants;
 import net.minecraftforge.event.entity.player.BonemealEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -26,9 +27,9 @@ public class BoneMealHandler {
     private static final Random RANDOM = new Random();
 
     // ---- Safe helper for optional tags ----
-    private static boolean safeIsIn(Block block, ITag.INamedTag<Block> tag) {
+    private static boolean safeIsIn(Block block, TagKey<Block> tag) {
         try {
-            return block.isIn(tag);
+            return block.defaultBlockState().is(tag);
         } catch (IllegalStateException e) {
             return false; // tag not bound yet or mod missing
         }
@@ -37,22 +38,21 @@ public class BoneMealHandler {
     // ---- Blacklist helper ----
     private static boolean stateIsBlacklisted(BlockState state, List<? extends String> blacklist) {
         if (state == null) return false;
-        ResourceLocation rl = state.getBlock().getRegistryName();
+        ResourceLocation rl = BuiltInRegistries.BLOCK.getKey(state.getBlock());
         return rl != null && blacklist != null && blacklist.contains(rl.toString());
     }
 
-
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public void onBonemeal(BonemealEvent event) {
-        if (!(event.getWorld() instanceof ServerWorld)) return;
-        ServerWorld world = (ServerWorld) event.getWorld();
+        if (!(event.getLevel() instanceof ServerLevel)) return;
+        ServerLevel world = (ServerLevel) event.getLevel();
         BlockPos pos = event.getPos();
         Block blockAt = world.getBlockState(pos).getBlock();
         ItemStack stack = event.getStack();
 
         // ---- CASE 1: DEAD BUSH ----
         if (blockAt == Blocks.DEAD_BUSH && BlacklistConfig.ENABLE_DEAD_BUSH.get()) {
-            world.playEvent(Constants.WorldEvents.BONEMEAL_PARTICLES, pos, 0);
+            world.levelEvent(LevelEvent.PARTICLES_PLANT_GROWTH, pos, 0);
 
             if (RANDOM.nextFloat() < 0.45F) {
                 List<BlockState> candidates = new ArrayList<>();
@@ -89,12 +89,12 @@ public class BoneMealHandler {
                 }
 
                 for (Block b : ForgeRegistries.BLOCKS) {
-                    String name = b.getRegistryName().getPath();
+                    String name = ForgeRegistries.BLOCKS.getKey(b).getPath();
                     boolean inCA = safeIsIn(b, ModdedTags.CA_CRYSTAL_VEGETATION);
 
                     if (b instanceof BushBlock
                             && !(b instanceof DoublePlantBlock)
-                            || b instanceof SixWayBlock
+                            || b instanceof PipeBlock
                             || name.contains("sapling")
                             || inCA
                             || name.contains("crop")
@@ -106,34 +106,33 @@ public class BoneMealHandler {
                                 && !name.contains("potted")
 
                         ) {
-                            candidates.add(b.getDefaultState());
+                            candidates.add(b.defaultBlockState());
                         }
                     }
                     // AoA Plants support
                     if (aoaPlantClass != null && aoaPlantClass.isInstance(b)) {
-                        candidates.add(b.getDefaultState());
+                        candidates.add(b.defaultBlockState());
                     }
                     if (aoaStackPlantClass != null && aoaStackPlantClass.isInstance(b)) {
-                        candidates.add(b.getDefaultState());
+                        candidates.add(b.defaultBlockState());
                     }
 
                     if (BetterEndPlantClass != null && BetterEndPlantClass.isInstance(b)) {
-                        candidates.add(b.getDefaultState());
+                        candidates.add(b.defaultBlockState());
                     }
 
                     if (BetterNetherReeds != null && BetterNetherReeds.isInstance(b)) {
-                        candidates.add(b.getDefaultState());
+                        candidates.add(b.defaultBlockState());
                     }
 
                     if (BetterNetherPlants != null && BetterNetherPlants.isInstance(b)) {
-                        candidates.add(b.getDefaultState());
+                        candidates.add(b.defaultBlockState());
                     }
                 }
 
-
-                candidates.add(Blocks.CACTUS.getDefaultState());
-                candidates.add(Blocks.SUGAR_CANE.getDefaultState());
-                candidates.add(Blocks.KELP.getDefaultState());
+                candidates.add(Blocks.CACTUS.defaultBlockState());
+                candidates.add(Blocks.SUGAR_CANE.defaultBlockState());
+                candidates.add(Blocks.KELP.defaultBlockState());
 
                 // apply per-case blacklist (Dead Bush)
                 if (!candidates.isEmpty() && BlacklistConfig.DEAD_BUSH_BLACKLIST.get() != null) {
@@ -142,9 +141,9 @@ public class BoneMealHandler {
 
                 if (!candidates.isEmpty()) {
                     BlockState chosen = candidates.get(RANDOM.nextInt(candidates.size()));
-                    world.setBlockState(pos, chosen, 3);
+                    world.setBlock(pos, chosen, 3);
 
-                    if (!event.getPlayer().abilities.isCreativeMode) {
+                    if (!event.getEntity().getAbilities().instabuild) {
                         stack.shrink(1);
                     }
                 }
@@ -153,17 +152,17 @@ public class BoneMealHandler {
         }
 
         // ---- CASE 2: DIRT ----
-        else if ((blockAt == Tags.Blocks.DIRT)
-                && BlacklistConfig.ENABLE_DIRT.get()
-                || blockAt.getRegistryName().getPath().contains("dirt")
-                || blockAt.getRegistryName().getPath().contains("soil")
-                && !blockAt.getRegistryName().getPath().contains("grass")
-                && !blockAt.getRegistryName().getPath().contains("crop")
-                && !blockAt.getRegistryName().getPath().contains("podzol")
-                && !blockAt.getRegistryName().getPath().contains("mycelium")
-                && !blockAt.getRegistryName().getPath().contains("skeleton")) {
+        else if (((blockAt.builtInRegistryHolder().is(BlockTags.DIRT) && BlacklistConfig.ENABLE_DIRT.get())
+                || ForgeRegistries.BLOCKS.getKey(blockAt).getPath().contains("dirt")
+                || ForgeRegistries.BLOCKS.getKey(blockAt).getPath().contains("soil"))
+                && !ForgeRegistries.BLOCKS.getKey(blockAt).getPath().contains("grass")
+                && !ForgeRegistries.BLOCKS.getKey(blockAt).getPath().contains("crop")
+                && !ForgeRegistries.BLOCKS.getKey(blockAt).getPath().contains("moss")
+                && !ForgeRegistries.BLOCKS.getKey(blockAt).getPath().contains("podzol")
+                && !ForgeRegistries.BLOCKS.getKey(blockAt).getPath().contains("mycelium")
+                && !ForgeRegistries.BLOCKS.getKey(blockAt).getPath().contains("skeleton")) {
 
-            world.playEvent(Constants.WorldEvents.BONEMEAL_PARTICLES, pos, 0);
+            world.levelEvent(LevelEvent.PARTICLES_PLANT_GROWTH, pos, 0);
 
             if (RANDOM.nextFloat() < 0.45F) {
                 List<BlockState> overworldGrassTypes = new ArrayList<>();
@@ -194,7 +193,7 @@ public class BoneMealHandler {
                 }
 
                 for (Block b : ForgeRegistries.BLOCKS) {
-                    String name = b.getRegistryName().getPath();
+                    String name = ForgeRegistries.BLOCKS.getKey(b).getPath();
                     boolean inCA = safeIsIn(b, ModdedTags.CA_CRYSTAL_VEGETATION);
                     boolean inTinkers = safeIsIn(b, ModdedTags.TINKERS_SLIMY_NYLIUM);
                     boolean isAoAPlant = aoaPlantClass != null && aoaPlantClass.isInstance(b);
@@ -216,7 +215,7 @@ public class BoneMealHandler {
                             && !name.contains("tall")
                             && !name.equals("dense_grass")
                     ) {
-                        overworldGrassTypes.add(b.getDefaultState());
+                        overworldGrassTypes.add(b.defaultBlockState());
                     }
                 }
 
@@ -227,9 +226,9 @@ public class BoneMealHandler {
 
                 if (!overworldGrassTypes.isEmpty()) {
                     BlockState chosen = overworldGrassTypes.get(RANDOM.nextInt(overworldGrassTypes.size()));
-                    world.setBlockState(pos, chosen, 3);
+                    world.setBlock(pos, chosen, 3);
 
-                    if (!event.getPlayer().abilities.isCreativeMode) {
+                    if (!event.getEntity().getAbilities().instabuild) {
                         stack.shrink(1);
                     }
                 }
@@ -239,24 +238,24 @@ public class BoneMealHandler {
 
         // ---- CASE 3: NETHERRACK ----
         else if (blockAt == Blocks.NETHERRACK && BlacklistConfig.ENABLE_NETHERRACK.get()) {
-            world.playEvent(Constants.WorldEvents.BONEMEAL_PARTICLES, pos, 0);
+            world.levelEvent(LevelEvent.PARTICLES_PLANT_GROWTH, pos, 0);
 
             if (RANDOM.nextFloat() < 0.45F) {
                 List<BlockState> netherGrassTypes = new ArrayList<>();
                 for (Block b : ForgeRegistries.BLOCKS) {
-                    String name = b.getRegistryName().getPath();
-                    boolean isOtherNylium = b.isIn(BlockTags.NYLIUM);
+                    String name = ForgeRegistries.BLOCKS.getKey(b).getPath();
+                    boolean isOtherNylium = b.defaultBlockState().is(BlockTags.NYLIUM);
                     boolean isTinkersNylium = safeIsIn(b, ModdedTags.TINKERS_SLIMY_NYLIUM);
 
                     if (isTinkersNylium) {
                         // ✅ Always allow Tinkers slimy nylium, even if name contains "grass"
-                        netherGrassTypes.add(b.getDefaultState());
+                        netherGrassTypes.add(b.defaultBlockState());
                     } else if (isOtherNylium) {
                         // ✅ block "fake" nyliums from other mods
                         if (!name.contains("mycelium")
                                 && !name.contains("moss")
                                 && !name.contains("grass")) {
-                            netherGrassTypes.add(b.getDefaultState());
+                            netherGrassTypes.add(b.defaultBlockState());
                         }
                     }
                 }
@@ -268,9 +267,9 @@ public class BoneMealHandler {
 
                 if (!netherGrassTypes.isEmpty()) {
                     BlockState chosen = netherGrassTypes.get(RANDOM.nextInt(netherGrassTypes.size()));
-                    world.setBlockState(pos, chosen, 3);
+                    world.setBlock(pos, chosen, 3);
 
-                    if (!event.getPlayer().abilities.isCreativeMode) {
+                    if (!event.getEntity().getAbilities().instabuild) {
                         stack.shrink(1);
                     }
                 }
@@ -281,21 +280,24 @@ public class BoneMealHandler {
 
         // ---- CASE 4: SAND / RED SAND ----
         else if ((blockAt == Blocks.SAND || blockAt == Blocks.RED_SAND) && BlacklistConfig.ENABLE_SAND.get()) {
-            world.playEvent(Constants.WorldEvents.BONEMEAL_PARTICLES, pos, 0);
+            world.levelEvent(LevelEvent.PARTICLES_PLANT_GROWTH, pos, 0);
 
             if (RANDOM.nextFloat() < 0.45F) {
                 List<BlockState> dirtTypes = new ArrayList<>();
                 for (Block b : ForgeRegistries.BLOCKS) {
-                    String name = b.getRegistryName().getPath();
-                    if ((b.isIn(Tags.Blocks.DIRT)
+                    String name = ForgeRegistries.BLOCKS.getKey(b).getPath();
+
+                    if (((b.defaultBlockState().is(BlockTags.DIRT)
+                            && !b.equals(Blocks.GRASS_BLOCK)
+                            && !b.equals(Blocks.MYCELIUM)
+                            && !b.equals(Blocks.PODZOL))
                             || name.contains("dirt")
                             || name.contains("soil"))
                             && !name.contains("grass")
+                            && !name.contains("moss")
                             && !name.contains("crop")
-                            && !name.contains("podzol")
-                            && !name.contains("mycelium")
                             && !name.contains("skeleton")) {
-                        dirtTypes.add(b.getDefaultState());
+                        dirtTypes.add(b.defaultBlockState());
                     }
                 }
 
@@ -306,9 +308,9 @@ public class BoneMealHandler {
 
                 if (!dirtTypes.isEmpty()) {
                     BlockState chosen = dirtTypes.get(RANDOM.nextInt(dirtTypes.size()));
-                    world.setBlockState(pos, chosen, 3);
+                    world.setBlock(pos, chosen, 3);
 
-                    if (!event.getPlayer().abilities.isCreativeMode) {
+                    if (!event.getEntity().getAbilities().instabuild) {
                         stack.shrink(1);
                     }
                 }
@@ -317,26 +319,27 @@ public class BoneMealHandler {
         }
 
         // ---- CASE 5: CORALS (blocks, fans, plants) ----
-        else if (blockAt.getRegistryName() != null && BlacklistConfig.ENABLE_CORAL.get()) {
-            String path = blockAt.getRegistryName().getPath();
+        else if (ForgeRegistries.BLOCKS.getKey(blockAt) != null && BlacklistConfig.ENABLE_CORAL.get()) {
+            String path = ForgeRegistries.BLOCKS.getKey(blockAt).getPath();
+
             boolean isDeadCoralBlock = path.startsWith("dead_") && path.endsWith("coral_block");
             boolean isDeadCoralFan = path.startsWith("dead_") && path.endsWith("coral_fan");
             boolean isDeadCoralPlant = path.startsWith("dead_") && path.endsWith("coral");
 
             if (isDeadCoralBlock || isDeadCoralFan || isDeadCoralPlant) {
-                world.playEvent(Constants.WorldEvents.BONEMEAL_PARTICLES, pos, 0);
+                world.levelEvent(LevelEvent.PARTICLES_PLANT_GROWTH, pos, 0);
 
                 if (RANDOM.nextFloat() < 0.45F) {
                     List<BlockState> aliveCorals = new ArrayList<>();
                     for (Block b : ForgeRegistries.BLOCKS) {
-                        String name = b.getRegistryName().getPath();
+                        String name = ForgeRegistries.BLOCKS.getKey(b).getPath();
 
                         // Coral Blocks
                         if (isDeadCoralBlock) {
                             if ((name.endsWith("coral_block")
                                     || isAoABlockCoral(name))
                                     && !name.startsWith("dead_")) {
-                                aliveCorals.add(b.getDefaultState());
+                                aliveCorals.add(b.defaultBlockState());
                             }
                         }
 
@@ -344,7 +347,7 @@ public class BoneMealHandler {
                         if (isDeadCoralFan
                                 && name.endsWith("coral_fan")
                                 && !name.startsWith("dead_")) {
-                            aliveCorals.add(b.getDefaultState());
+                            aliveCorals.add(b.defaultBlockState());
                         }
 
                         // Coral Plants
@@ -352,7 +355,7 @@ public class BoneMealHandler {
                                 && name.endsWith("coral")
                                 && !isAoABlockCoral(name)
                                 && !name.startsWith("dead_")) {
-                            aliveCorals.add(b.getDefaultState());
+                            aliveCorals.add(b.defaultBlockState());
                         }
                     }
 
@@ -363,9 +366,9 @@ public class BoneMealHandler {
 
                     if (!aliveCorals.isEmpty()) {
                         BlockState chosen = aliveCorals.get(RANDOM.nextInt(aliveCorals.size()));
-                        world.setBlockState(pos, chosen, 3);
+                        world.setBlock(pos, chosen, 3);
 
-                        if (!event.getPlayer().abilities.isCreativeMode) {
+                        if (!event.getEntity().getAbilities().instabuild) {
                             stack.shrink(1);
                         }
                     }
